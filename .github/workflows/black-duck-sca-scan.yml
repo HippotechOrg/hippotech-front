@@ -1,0 +1,90 @@
+name: Black Duck SCA Scan
+description: GitHub workflow template for Software Composition Analysis using Black Duck Security Scan Action
+
+on:
+  push:
+    branches: [ main, master, develop, stage, release ]
+  pull_request:
+    branches: [ main, master, develop, stage, release ]
+  workflow_dispatch:
+
+jobs:
+  blackduck-sca:
+    runs-on: ubuntu-latest
+    name: Black Duck SCA Analysis
+    
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+        
+      - name: Setup Build Environment
+        run: |
+          # Setup your language runtime and build tools
+          # For Node.js projects:
+          # - name: Setup Node.js
+          #   uses: actions/setup-node@v4
+          #   with:
+          #     node-version: '18'
+          #
+          # For Java projects:
+          # - name: Setup Java
+          #   uses: actions/setup-java@v4
+          #   with:
+          #     java-version: '17'
+          #     distribution: 'temurin'
+          echo "Setting up build environment"
+          
+      - name: Install Dependencies
+        run: |
+          # Install/resolve dependencies to generate lock files
+          # For Node.js: npm install
+          # For Java: ./gradlew build --no-daemon
+          # For Python: pip install -r requirements.txt
+          # For .NET: dotnet restore
+          echo "Installing dependencies"
+          
+      - name: Black Duck SCA Scan
+        uses: blackduck-inc/black-duck-security-scan@v2
+        with:
+          ### BLACK DUCK SCA CONFIGURATION: Required fields
+          blackduck_url: ${{ vars.BLACKDUCK_URL }}
+          blackduck_api_token: ${{ secrets.BLACKDUCK_API_TOKEN }}
+          
+          ### PROJECT CONFIGURATION
+          blackduck_scan_full: true  # Full scan vs. rapid scan
+          # blackduck_scan_failure_severities: 'BLOCKER,CRITICAL,MAJOR'
+          
+          ### PULL REQUEST COMMENTS: Enable automatic PR comments
+          blackduck_prComment_enabled: true
+          github_token: ${{ secrets.GITHUB_TOKEN }} # Required for PR comments
+          
+          ### PROJECT IDENTIFICATION
+          # blackduck_project_name: ${{ github.event.repository.name }}
+          # blackduck_project_version_name: ${{ github.ref_name }}
+          
+          ### SCAN CONFIGURATION
+          # blackduck_config_path: /path/to/application.yml
+          # blackduck_args: --detect.project.name="${{ github.event.repository.name }}"
+          
+          ### TRUST AND PROXY CONFIGURATION (if needed)
+          # blackduck_trust_cert: true
+          # network_ssl_trustAll: false
+          
+          ### PROJECT DIRECTORY (optional)
+          # project_directory: ${{ vars.PROJECT_DIRECTORY }}
+          
+      - name: Save Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackduck-logs
+          path: ${{ github.workspace }}/.bridge
+          include-hidden-files: true
+
+# Configuration Notes:
+# 1. Set BLACKDUCK_URL in repository variables
+# 2. Set BLACKDUCK_API_TOKEN in repository secrets
+# 3. Ensure dependencies are properly resolved before scanning
+# 4. Configure project naming and versioning strategy
+# 5. Customize scan failure criteria based on your security policies
+# 6. For on-premises Black Duck instances, configure network settings appropriately
